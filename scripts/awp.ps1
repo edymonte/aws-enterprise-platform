@@ -47,6 +47,9 @@ $CommonVars = Join-Path $Runtime 'common.tfvars.json'
 $Layers = @('05-identity', '10-network', '20-governance', '30-data', '40-eks', '50-edge', '60-observability', '70-datadog')
 # 'down' keeps 00-bootstrap (state, hosted zone, budget) and 05-identity (free, slow to re-trust).
 $DailyLayers = $Layers | Where-Object { $_ -ne '05-identity' }
+# Optional ECS track: never included in the default up sequence.
+$OptionalLayers = @('34-ecs-registry', '35-ecs')
+$AllLayers = $Layers + $OptionalLayers
 
 function Write-Step([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Cyan }
 
@@ -72,8 +75,8 @@ function Assert-AwsLogin {
 }
 
 function Assert-Layer([string]$Name) {
-  if (-not $Name) { throw "Layer is required. Valid: $($Layers -join ', ')" }
-  if ($Layers -notcontains $Name) { throw "Unknown layer '$Name'. Valid: $($Layers -join ', ')" }
+  if (-not $Name) { throw "Layer is required. Valid: $($AllLayers -join ', ')" }
+  if ($AllLayers -notcontains $Name) { throw "Unknown layer '$Name'. Valid: $($AllLayers -join ', ')" }
   if ($Name -eq '70-datadog' -and -not ($env:DD_API_KEY -and $env:DD_APP_KEY)) {
     throw '70-datadog needs DD_API_KEY, DD_APP_KEY (and DD_HOST if your site is not US1) in the environment.'
   }
@@ -91,8 +94,23 @@ function Initialize-Layer([string]$Name) {
   if (-not (Test-Path $BackendFile)) { throw 'Run "./scripts/awp.ps1 bootstrap" first (.runtime/backend.hcl is missing).' }
   $dir = Join-Path $TfRoot $Name
   Write-Step "init $Name (state key: $Name.tfstate)"
-  Invoke-Tf $dir @('init', '-input=false', '-reconfigure', "-backend-config=$BackendFile", "-backend-config=key=$Name.tfstate")
+  Invoke-Tf $dir @('init', '-input=false', '-reconfigure', "-backend-config=$BackendFile", "-backend-config=key=$Name.tfstate") | Out-Host
   return $dir
+}
+
+# Fail closed before removing shared networking or the registry used by ECS.
+function Assert-EcsDetached {
+  if (-not (Test-Path $CommonVars)) { throw 'Missing runtime variables. Cannot verify optional ECS state.' }
+  $settings = Get-Content $CommonVars -Raw | ConvertFrom-Json
+  $keys = & aws s3api list-objects-v2 --bucket $settings.state_bucket --region $settings.state_region --prefix '35-ecs.tfstate' --query 'Contents[].Key' --output json
+  if ($LASTEXITCODE -ne 0) { throw 'Unable to verify ECS state; refusing to destroy shared dependencies.' }
+  if (@($keys | ConvertFrom-Json) -notcontains '35-ecs.tfstate') { return }
+  $ecsDir = Initialize-Layer '35-ecs'
+  $resources = @(& terraform "-chdir=$ecsDir" state list)
+  if ($LASTEXITCODE -ne 0) { throw 'Unable to inspect ECS state; refusing to destroy shared dependencies.' }
+  if (@($resources | Where-Object { $_ -notmatch '^data\.' }).Count -gt 0) {
+    throw 'ECS still owns resources. Destroy 35-ecs first before tearing down shared dependencies.'
+  }
 }
 
 function Confirm-Apply([string]$What) {
@@ -126,6 +144,7 @@ function Remove-ClusterLoadBalancers([string]$Dir) {
 
 function Invoke-Layer([string]$Name, [string]$Action) {
   Assert-Layer $Name
+  if ($Action -eq 'destroy' -and $Name -in @('10-network', '34-ecs-registry')) { Assert-EcsDetached }
   $dir = Initialize-Layer $Name
   New-Item -ItemType Directory -Force (Join-Path $Runtime 'plans') | Out-Null
   $plan = Join-Path $Runtime "plans/$Name.tfplan"
@@ -205,7 +224,7 @@ use_lockfile = true
 }
 
 function Show-Status {
-  foreach ($name in $Layers) {
+  foreach ($name in $AllLayers) {
     $dir = Join-Path $TfRoot $name
     try {
       & terraform "-chdir=$dir" init -input=false -reconfigure "-backend-config=$BackendFile" "-backend-config=key=$name.tfstate" *> $null
@@ -225,6 +244,7 @@ switch ($Command) {
     foreach ($name in $Layers[0..$stop]) { Invoke-Layer $name 'apply' }
   }
   'down' {
+    Assert-EcsDetached
     $reverse = [array]$DailyLayers
     [array]::Reverse($reverse)
     foreach ($name in $reverse) {

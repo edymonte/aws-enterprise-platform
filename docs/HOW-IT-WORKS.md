@@ -207,3 +207,8 @@ Identical to the Azure project: CI builds, scans, pushes to **ECR (immutable tag
 ```
 
 Kept overnight: `00-bootstrap` (bucket, hosted zone $0.50/month, budget) and `05-identity` (free). The **NAT gateway** and the **EKS control plane** are the hourly costs to watch — see [costs.md](costs.md).
+
+
+## 10. Optional ECS Fargate compute track
+
+The BIA service can run on ECS independently of the portal on EKS. It consumes the existing 10-network outputs and 00-bootstrap remote state settings, with separate state objects `34-ecs-registry.tfstate` and `35-ecs.tfstate`. The ECS ALB is owned by Terraform and restricted to operator CIDRs; the EKS ALB remains owned by the Kubernetes controller. The optional track does not use 50-edge or 60-observability, which remain EKS-specific. ECS uses CloudWatch Logs and Container Insights. The registry has immutable tags and is separate from EKS ECR. Terraform owns the ECS task definition and service revision; Application Auto Scaling owns the live desired count. Argo CD does not deploy ECS. See [the optional ECS lab](labs/optional-ecs-fargate.md).
