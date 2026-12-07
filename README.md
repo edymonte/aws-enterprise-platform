@@ -2,7 +2,7 @@
 
 The AWS twin of [azure-enterprise-platform](https://github.com/edymonte/azure-enterprise-platform): a **simulated but real** production platform for the fictional company **Monteiro Financial Services**, built end to end with **Terraform**:
 
-**EKS · GitOps (Argo CD) · AWS Config · GuardDuty · Security Hub · RDS PostgreSQL (IAM auth) · Secrets Manager · CloudFront + AWS WAF · Route 53 · Amazon Managed Prometheus · Grafana · Datadog · GitHub Actions · Azure DevOps**
+**ECS Fargate · EKS · GitOps (Argo CD) · AWS Config · GuardDuty · Security Hub · RDS PostgreSQL (IAM auth) · Secrets Manager · CloudFront + AWS WAF · Route 53 · Amazon Managed Prometheus · Grafana · Datadog · GitHub Actions · Azure DevOps**
 
 > Start with **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**. Coming from Azure? Read **[docs/AZURE-AWS-MAPPING.md](docs/AZURE-AWS-MAPPING.md)**.
 
@@ -41,6 +41,14 @@ Every lab is tagged with the **AWS SAA-C03** domain it reinforces, so the hands-
 | 13 | [Game days](docs/game-days.md) | everything | all | 5 |
 | 14 | [Portfolio and mock interview](docs/labs/14-portfolio.md) | `docs/` | — | 2 |
 | | **Total** | | | **≈ 58 h** |
+
+## Optional compute track — ECS Fargate HA
+
+The former BIA ECS Fargate project is consolidated here. The existing EKS/GitOps roadmap stays unchanged; ECS is opt-in and not part of the default lifecycle.
+
+- [ECS Fargate integrated lab](docs/labs/optional-ecs-fargate.md) — shared VPC and state bootstrap, independent ECR and ECS layers, high availability, scaling, OIDC delivery.
+- [Original BIA source snapshot](labs/ecs-fargate-ha/) — original tracked files, including standalone Terraform, app, Makefile and inactive legacy workflows.
+- [GitOps deep-dive backlog](docs/labs/gitops-deep-dive.md) — later study, not a prerequisite for the existing roadmap.
 
 ## Day-to-day commands
 

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layer: [00-bootstrap, 05-identity, 10-network, 20-governance, 30-data, 40-eks, 50-edge, 60-observability, 70-datadog]
+        layer: [00-bootstrap, 05-identity, 10-network, 20-governance, 30-data, 34-ecs-registry, 35-ecs, 40-eks, 50-edge, 60-observability, 70-datadog]
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

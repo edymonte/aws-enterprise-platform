@@ -1,0 +1,101 @@
+name: ecs-fargate
+
+# Explicit opt-in: no AWS changes on push or pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply saved plan after environment approval
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ecs-fargate-lab
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+  OPERATOR_IP_RANGES: ${{ vars.OPERATOR_IP_RANGES }}
+  NAME_SUFFIX: ${{ vars.NAME_SUFFIX }}
+  TF_IN_AUTOMATION: 'true'
+  IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  build-plan:
+    runs-on: ubuntu-latest
+    environment: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - run: bash scripts/ci-write-runtime.sh
+      - name: Read existing registry
+        id: registry
+        working-directory: infra/terraform/34-ecs-registry
+        run: |
+          terraform init -input=false -backend-config=../../../.runtime/backend.hcl -backend-config=key=34-ecs-registry.tfstate
+          echo "url=$(terraform output -raw repository_url)" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build BIA
+        env:
+          REPO: ${{ steps.registry.outputs.url }}
+        run: docker build --platform linux/amd64 -t "$REPO:$IMAGE_TAG" labs/ecs-fargate-ha/app
+      - name: Scan BIA
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.registry.outputs.url }}:${{ env.IMAGE_TAG }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Publish immutable image
+        env:
+          REPO: ${{ steps.registry.outputs.url }}
+        run: docker push "$REPO:$IMAGE_TAG"
+      - name: Plan ECS
+        working-directory: infra/terraform/35-ecs
+        run: |
+          terraform init -input=false -backend-config=../../../.runtime/backend.hcl -backend-config=key=35-ecs.tfstate
+          terraform plan -input=false -var-file=../../../.runtime/common.tfvars.json -var="image_tag=$IMAGE_TAG" -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecs-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            infra/terraform/35-ecs/tfplan
+            infra/terraform/35-ecs/.terraform.lock.hcl
+          include-hidden-files: true
+          retention-days: 1
+  apply:
+    if: inputs.apply
+    needs: build-plan
+    runs-on: ubuntu-latest
+    environment: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+      - run: bash scripts/ci-write-runtime.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: ecs-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: infra/terraform/35-ecs
+      - working-directory: infra/terraform/35-ecs
+        run: |
+          terraform init -input=false -lockfile=readonly -backend-config=../../../.runtime/backend.hcl -backend-config=key=35-ecs.tfstate
+          terraform apply -input=false tfplan

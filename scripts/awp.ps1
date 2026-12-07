@@ -47,6 +47,9 @@ $CommonVars = Join-Path $Runtime 'common.tfvars.json'
 $Layers = @('05-identity', '10-network', '20-governance', '30-data', '40-eks', '50-edge', '60-observability', '70-datadog')
 # 'down' keeps 00-bootstrap (state, hosted zone, budget) and 05-identity (free, slow to re-trust).
 $DailyLayers = $Layers | Where-Object { $_ -ne '05-identity' }
+# Optional ECS track: never included in the default up sequence.
+$OptionalLayers = @('34-ecs-registry', '35-ecs')
+$AllLayers = $Layers + $OptionalLayers
 
 function Write-Step([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Cyan }
 
@@ -72,8 +75,8 @@ function Assert-AwsLogin {
 }
 
 function Assert-Layer([string]$Name) {
-  if (-not $Name) { throw "Layer is required. Valid: $($Layers -join ', ')" }
-  if ($Layers -notcontains $Name) { throw "Unknown layer '$Name'. Valid: $($Layers -join ', ')" }
+  if (-not $Name) { throw "Layer is required. Valid: $($AllLayers -join ', ')" }
+  if ($AllLayers -notcontains $Name) { throw "Unknown layer '$Name'. Valid: $($AllLayers -join ', ')" }
   if ($Name -eq '70-datadog' -and -not ($env:DD_API_KEY -and $env:DD_APP_KEY)) {
     throw '70-datadog needs DD_API_KEY, DD_APP_KEY (and DD_HOST if your site is not US1) in the environment.'
   }
@@ -205,7 +208,7 @@ use_lockfile = true
 }
 
 function Show-Status {
-  foreach ($name in $Layers) {
+  foreach ($name in $AllLayers) {
     $dir = Join-Path $TfRoot $name
     try {
       & terraform "-chdir=$dir" init -input=false -reconfigure "-backend-config=$BackendFile" "-backend-config=key=$name.tfstate" *> $null
@@ -225,6 +228,7 @@ switch ($Command) {
     foreach ($name in $Layers[0..$stop]) { Invoke-Layer $name 'apply' }
   }
   'down' {
+    Write-Warning 'If ECS is deployed, destroy 35-ecs before shared networking teardown. The registry can remain.'
     $reverse = [array]$DailyLayers
     [array]::Reverse($reverse)
     foreach ($name in $reverse) {

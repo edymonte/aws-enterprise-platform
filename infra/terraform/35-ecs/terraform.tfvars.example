@@ -1,0 +1,7 @@
+image_tag     = "v1.0.0"
+desired_count = 2
+min_capacity  = 2
+max_capacity  = 6
+cpu           = 256
+memory        = 512
+# certificate_arn = "arn:aws:acm:REGION:ACCOUNT:certificate/ID"

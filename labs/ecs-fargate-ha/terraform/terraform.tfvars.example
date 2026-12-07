@@ -1,0 +1,30 @@
+# -------------------------------------------------------
+# Copie este arquivo para terraform.tfvars e preencha
+# cp terraform.tfvars.example terraform.tfvars
+# -------------------------------------------------------
+
+aws_region  = "us-east-1"
+app_name    = "bia"
+environment = "prod"
+
+# Subnets e AZs — ajuste conforme a região escolhida
+availability_zones   = ["us-east-1a", "us-east-1b"]
+vpc_cidr             = "10.0.0.0/16"
+public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
+private_subnet_cidrs = ["10.0.10.0/24", "10.0.11.0/24"]
+
+# Imagem publicada no ECR após o pipeline de build
+# app_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/bia-app:latest"
+
+# HTTPS — descomente e informe o ARN do certificado ACM para habilitar TLS
+# certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx"
+
+# ECS Task — 1 vCPU + 2048 MB (mínimo válido para 1 vCPU no Fargate)
+app_port      = 8080
+cpu           = 1024  # 1 vCPU
+memory        = 2048  # 2 GB
+
+# Auto Scaling — 3 tasks iniciais (1 por AZ + tolerância a falha)
+desired_count = 3
+min_capacity  = 3
+max_capacity  = 9
