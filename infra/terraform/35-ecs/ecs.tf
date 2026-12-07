@@ -105,9 +105,9 @@ resource "aws_ecs_task_definition" "app" {
 
   container_definitions = jsonencode([
     {
-      name      = "bia"
-      image     = local.image
-      essential = true
+      name                   = "bia"
+      image                  = local.image
+      essential              = true
       readonlyRootFilesystem = true
 
       portMappings = [
@@ -119,7 +119,7 @@ resource "aws_ecs_task_definition" "app" {
       ]
 
       environment = [
-        { name = "APP_ENV",     value = var.environment },
+        { name = "APP_ENV", value = var.environment },
         { name = "APP_PORT", value = tostring(var.app_port) },
         { name = "APP_VERSION", value = var.image_tag }
       ]
@@ -158,6 +158,7 @@ resource "aws_ecs_service" "app" {
 
   deployment_minimum_healthy_percent = 100
   deployment_maximum_percent         = 200
+  wait_for_steady_state              = true
 
   network_configuration {
     subnets          = data.terraform_remote_state.network.outputs.private_subnet_ids

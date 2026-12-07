@@ -49,7 +49,7 @@ The ECS workflow uses the existing GitHub OIDC deploy role, lab environment and 
 
 ## Cleanup and safeguards
 
-Destroy `35-ecs` before destroying shared networking. The ECR repository has force_delete=false: inspect and deliberately remove only the lab images if you want to destroy `34-ecs-registry`; otherwise retain it. Never remove shared networking while ECS is still attached. Do not reuse or migrate legacy state without inspecting it. Existing BIA cloud resources, state, secrets, repo history and settings are not migrated by this code consolidation.
+Destroy `35-ecs` before destroying shared networking. The local lifecycle script refuses to tear down the network or ECS registry while the ECS state still owns managed resources. Manual Terraform and existing infrastructure workflows can bypass this guard; always follow the dependency order. The ECR repository has force_delete=false: inspect and deliberately remove only the lab images if you want to destroy `34-ecs-registry`; otherwise retain it. Never remove shared networking while ECS is still attached. Do not reuse or migrate legacy state without inspecting it. Existing BIA cloud resources, state, secrets, repo history and settings are not migrated by this code consolidation.
 
 ## Second pass (independent)
 
