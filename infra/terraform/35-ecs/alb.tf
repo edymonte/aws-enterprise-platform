@@ -3,7 +3,7 @@
 # -------------------------------------------------------
 resource "aws_security_group" "alb" {
   name        = "${local.prefix}-sg-alb"
-  description = "Permite HTTP/HTTPS de entrada para o ALB"
+  description = "Allow inbound HTTP/HTTPS to ALB"
   vpc_id      = data.terraform_remote_state.network.outputs.vpc_id
 
   ingress {
@@ -23,7 +23,7 @@ resource "aws_security_group" "alb" {
   }
 
   egress {
-    description = "Saída apenas para a porta da aplicação (subnets privadas)"
+    description = "Outbound to application port in private subnets"
     from_port   = var.app_port
     to_port     = var.app_port
     protocol    = "tcp"
@@ -38,11 +38,11 @@ resource "aws_security_group" "alb" {
 # -------------------------------------------------------
 resource "aws_security_group" "app" {
   name        = "${local.prefix}-sg-app"
-  description = "Permite tráfego de entrada somente do Security Group do ALB"
+  description = "Allow inbound traffic only from ALB security group"
   vpc_id      = data.terraform_remote_state.network.outputs.vpc_id
 
   ingress {
-    description     = "Porta da app — exclusivamente do ALB"
+    description     = "Application port from ALB only"
     from_port       = var.app_port
     to_port         = var.app_port
     protocol        = "tcp"
@@ -50,7 +50,7 @@ resource "aws_security_group" "app" {
   }
 
   egress {
-    description = "Saída para internet via NAT (pull de imagem, logs, etc.)"
+    description = "Outbound via NAT for image pulls and logs"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
