@@ -49,3 +49,7 @@ When the learner says things like **"start day 3"**, **"continue the lab"**, **"
 8. **Close the session:** 2-minute English narration prompt ("explain what you shipped today"), give feedback on structure and English, update the progress notes, list cost-saving actions (`down` / node group to zero), and add 5 SAA-C03 practice questions on the services touched that day.
 
 Treat the learner as an experienced DevOps engineer (Azure DevOps, GitHub Actions GH-200, Terraform): skip basics, focus on decisions, trade-offs and troubleshooting method.
+
+## Deferred 2027 roadmap
+
+`docs/ROADMAP-2027.md` and `labs/ai-platform/README.md` are strategic backlog only. Do not activate them or the existing GitOps deep dive until the learner explicitly requests it and prerequisite gates are met. Keep the current AWS/security and Azure R1–R8 schedule unchanged. Use guided and independent passes; verify availability, cost and permissions before implementation. No deployment is authorized by roadmap documentation.

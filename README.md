@@ -50,6 +50,13 @@ The former BIA ECS Fargate project is consolidated here. The existing EKS/GitOps
 - [Original BIA source snapshot](labs/ecs-fargate-ha/) — original tracked files, including standalone Terraform, app, Makefile and inactive legacy workflows.
 - [GitOps deep-dive backlog](docs/labs/gitops-deep-dive.md) — later study, not a prerequisite for the existing roadmap.
 
+## Strategic roadmap — 2027 (deferred)
+
+- [2027 Cloud & AI Platform Engineering roadmap](docs/ROADMAP-2027.md) — indicative quarterly milestones, entry gates and portfolio outcomes.
+- [AI platform lab index](labs/ai-platform/README.md) — six planned labs covering runtime, identity, security, observability, FinOps and incident response.
+
+This backlog does not replace or extend the active study schedule until explicitly activated. No new infrastructure is deployed by these documents.
+
 ## Day-to-day commands
 
 ```powershell
