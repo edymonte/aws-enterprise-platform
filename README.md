@@ -1,5 +1,7 @@
 # AWS Enterprise Platform — guided lab
 
+> **Optional advanced reference — December 27, 2026:** [R9–R11: advanced platform engineering](docs/labs/optional-advanced-platform-engineering.md) and [application instrumentation / auto-injection](docs/labs/optional-application-instrumentation.md). Read on demand without interrupting the existing AWS/SAA-C03 roadmap or Azure R1–R8 three-pass review. Not required; no scheduled labs, added time budget or deployment.
+
 The AWS twin of [azure-enterprise-platform](https://github.com/edymonte/azure-enterprise-platform): a **simulated but real** production platform for the fictional company **Monteiro Financial Services**, built end to end with **Terraform**:
 
 **ECS Fargate · EKS · GitOps (Argo CD) · AWS Config · GuardDuty · Security Hub · RDS PostgreSQL (IAM auth) · Secrets Manager · CloudFront + AWS WAF · Route 53 · Amazon Managed Prometheus · Grafana · Datadog · GitHub Actions · Azure DevOps**
